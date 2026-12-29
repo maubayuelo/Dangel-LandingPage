@@ -53,7 +53,7 @@ import FAQ from './components/FAQ'
 import Contact from './components/Contact'
 import CtaFinal from './components/CtaFinal'
 import Footer from './components/Footer'
-import BookingModal from './components/BookingModal'
+import { openBookingPortal } from './lib/booking'
 import PolicyModal from './components/PolicyModal'
 import PolicyPage from './components/PolicyPage'
 import CookieBanner from './components/CookieBanner'
@@ -86,12 +86,7 @@ export default function App() {
   const { lang, changeLang } = useLanguage()
   const view = useRoute()
 
-  // useState(false) declares a state variable. Returns [currentValue, setter].
-  // When setModalOpen(true) is called, React re-renders App and all children.
-  // Naming convention: [value, setValue] — the setter is always prefixed with "set".
-  const [modalOpen, setModalOpen] = useState(false)
-
-  // Same pattern as modalOpen above, but for the privacy policy document —
+  // Open/closed state for the privacy policy document preview —
   // opened from the Contact form's consent checkbox and the CookieBanner link.
   const [policyOpen, setPolicyOpen] = useState(false)
 
@@ -153,15 +148,13 @@ export default function App() {
   // Arrow functions assigned to variables — these are passed as callback props
   // (onBook, onClose) to child components. The child calls onBook() and the
   // state lives here in App, not inside the button component.
-  const closeModal = () => setModalOpen(false)
-
   // Every booking CTA routes through here so we can attribute which section
   // drove the click. `location` is a fixed string per CTA (see onBook props
   // below). trackEvent no-ops unless analytics consent was granted (gtag
   // undefined otherwise), so this respects the Loi 25 gate.
   const openBooking = (location: string) => {
     trackEvent('book_click', { cta_location: location, language: lang })
-    setModalOpen(true)
+    openBookingPortal(g?.globalBookingUrl, lang)
   }
 
   const openPolicy = () => setPolicyOpen(true)
@@ -281,16 +274,7 @@ export default function App() {
           Footer.jsx. */}
       <ErrorBoundary><Footer data={p?.fgFooter} global={g} lang={lang} /></ErrorBoundary>
 
-      {/* BookingModal is always in the DOM but returns null when open=false.
-          This avoids unmounting/remounting the iframe on every open/close. */}
-      <BookingModal
-        open={modalOpen}
-        onClose={closeModal}
-        bookingUrl={g?.globalBookingUrl}
-        lang={lang}
-      />
-
-      {/* Same always-in-DOM pattern as BookingModal — returns null when closed.
+      {/* Always in the DOM — returns null when closed.
           Quick preview opened from the cookie banner / contact form consent
           link; the Footer links to the real page instead. */}
       <PolicyModal isOpen={policyOpen} onClose={closePolicy} lang={lang} />
