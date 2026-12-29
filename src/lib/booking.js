@@ -15,11 +15,35 @@ export function buildBookingUrl(base, lang) {
   return url.toString()
 }
 
-// New tab; falls back to the current tab if the browser blocks the popup.
+const DESKTOP_QUERY = '(min-width: 1024px)'
+const POPUP_MAX_WIDTH = 1000
+const POPUP_MAX_HEIGHT = 800
+
+// Centers `size` over the browser window on one axis, kept within the screen.
+function centerWithin(winStart, winSize, size, screenStart, screenSize) {
+  const centered = winStart + (winSize - size) / 2
+  const max = screenStart + screenSize - size
+  return Math.round(Math.min(Math.max(centered, screenStart), max))
+}
+
+function popupFeatures() {
+  // availLeft/availTop are non-zero on secondary monitors (and below the macOS menu bar).
+  const { availWidth, availHeight, availLeft = 0, availTop = 0 } = window.screen
+  const width = Math.min(POPUP_MAX_WIDTH, availWidth)
+  const height = Math.min(POPUP_MAX_HEIGHT, availHeight)
+  const left = centerWithin(window.screenX, window.outerWidth, width, availLeft, availWidth)
+  const top = centerWithin(window.screenY, window.outerHeight, height, availTop, availHeight)
+  return `popup,width=${width},height=${height},left=${left},top=${top}`
+}
+
+// Desktop: centered popup window. Below 1024px: new tab. Either way, falls back
+// to the current tab if the browser blocks it.
 // Must be called synchronously from a click handler.
 export function openBookingPortal(base, lang) {
   const url = buildBookingUrl(base, lang)
-  const tab = window.open(url, '_blank')
-  if (tab) tab.opener = null
+  const portal = window.matchMedia(DESKTOP_QUERY).matches
+    ? window.open(url, '_blank', popupFeatures())
+    : window.open(url, '_blank')
+  if (portal) portal.opener = null
   else window.location.assign(url)
 }
